@@ -3,7 +3,22 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
     match /users/{userId}/{store}/{documentId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      function isOwner() {
+        return request.auth != null && request.auth.uid == userId;
+      }
+
+      function isAllowedStore() {
+        return store in [
+          'products', 'clients', 'parts', 'budgets', 'invoices',
+          'settings', 'moves', 'appointments'
+        ];
+      }
+
+      allow read: if isOwner() && isAllowedStore();
+      allow delete: if isOwner() && isAllowedStore();
+      allow create, update: if isOwner()
+        && isAllowedStore()
+        && request.resource.data.keys().size() <= 100;
     }
   }
 }
